@@ -1,45 +1,30 @@
-def gv
-
-pipeline {
-  agent any
-  parameters {
-    string(name: 'ENVIRONMENT', defaultValue: '1.1.0', description: 'Version to display on prod (e.g., 1.1.0, 1.2.0, 1.3.0)')
-    choice(name: 'VERSION', choices: ['1.1.0', '1.2.0', '1.3.0'], description: 'Select the deployment Version')
-    booleanParam(name: 'EXEC_TESTS', defaultValue: true, description: 'Do you want to run tests?')
-  }
-  stages {
-    stage('init') {
-      steps {
-        script {
-          gv = load "script.groovy"
-        }
-      }
-    }
-    stage('build') {
-      steps {
-        script {
-          gv.buildApp()
-        }
-      }
-    }
-    stage('test') {
-      when {
-        expression {
-          params.EXEC_TESTS
-        }
-      }
-      steps {
-        script {
-          gv.testApp()
-        }
-      }
-    }
-    stage('deploy') {
-      steps {
-        script {
-          gv.deployApp()
-        }
-      }
-    }
-  }
+def runTest() {
+    echo "testing the application..."
+    sh 'mvn test'
 }
+
+def buildJar() {
+    echo "building the application..."
+    sh 'mvn package'
+}
+
+def buildImage() {
+    echo "building the docker image..."
+    sh 'docker build -t marihamalik/java-maven-app:2.0 .'
+    sh 'docker tag marihamalik/java-maven-app:2.0 127.0.0.1:8007/java-maven-app:2.0'
+}
+
+def deployApp() {
+    echo 'deploying the application...'
+    withCredentials([usernamePassword(credentialsId: 'docker-hub-repo', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
+        sh 'echo "$PASS" | docker login -u "$USER" --password-stdin'
+        sh 'docker push marihamalik/java-maven-app:2.0'
+    }
+
+    withCredentials([usernamePassword(credentialsId: 'nexus-docker-repo', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
+        sh 'echo "$PASS" | docker login -u "$USER" --password-stdin 127.0.0.1:8007'
+        sh 'docker push 127.0.0.1:8007/java-maven-app:2.0'
+    }
+}
+
+return this
