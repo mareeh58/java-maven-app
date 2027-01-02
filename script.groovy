@@ -11,7 +11,6 @@ def buildJar() {
 def buildImage() {
     echo "building the docker image..."
     sh 'docker build -t marihamalik/java-maven-app:3.0 .'
-    sh 'docker tag marihamalik/java-maven-app:3.0 127.0.0.1:8007/java-maven-app:3.0'
 } 
 
 def deployApp() {
@@ -19,7 +18,6 @@ def deployApp() {
     withCredentials([usernamePassword(credentialsId: 'dockerHub-credentials', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
         sh "echo $PASS | docker login -u $USER --password-stdin"
         sh 'docker push marihamalik/java-maven-app:3.0'
-        sh 'docker push 127.0.0.1:8007/java-maven-app:3.0'
     }
 } 
 
